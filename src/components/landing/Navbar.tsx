@@ -50,10 +50,16 @@ export function Navbar() {
         {/* Navigation Anchors */}
         <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-[#57534E]">
           <a
-            href="#spoken-only"
+            href="#interactive-sandbox"
             className="hover:text-[#D95D39] transition-colors py-1 flex items-center gap-1.5"
           >
             <Sparkles className="w-3.5 h-3.5 text-[#E8A838]" />
+            {t('nav.interactiveSandbox', 'Live Sandbox')}
+          </a>
+          <a
+            href="#spoken-only"
+            className="hover:text-[#D95D39] transition-colors py-1"
+          >
             {t('nav.spokenOnly', 'Spoken-Only Track')}
           </a>
           <a

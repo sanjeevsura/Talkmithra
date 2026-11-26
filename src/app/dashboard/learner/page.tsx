@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -11,23 +11,45 @@ import {
   BookOpen,
   Volume2,
   Calendar,
-  Users,
   Compass,
-  CheckCircle2,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { RoleAuraBadge } from '@/contexts/RoleThemeContext';
+import { LearnerBlueprintWizard } from '@/components/learner/LearnerBlueprintWizard';
+import { createClient } from '@/lib/supabase/client';
+import { LearnerPreference } from '@/types/database.types';
 
 export default function LearnerDashboardPage() {
   const router = useRouter();
   const { user, profile, isLoading, signOut } = useAuth();
   const { t, currentConfig } = useLanguage();
+  const [preferences, setPreferences] = useState<LearnerPreference | null>(null);
+  const supabase = createClient();
+
+  const loadPreferences = useCallback(async (userId: string) => {
+    try {
+      const { data } = await supabase
+        .from('learner_preferences')
+        .select('*')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (data) {
+        setPreferences(data as LearnerPreference);
+      }
+    } catch (e) {
+      console.warn('Preferences load notice:', e);
+    }
+  }, [supabase]);
 
   useEffect(() => {
     if (!isLoading && !user) {
       router.push('/auth?mode=login');
+    } else if (user) {
+      loadPreferences(user.id);
     }
-  }, [user, isLoading, router]);
+  }, [user, isLoading, router, loadPreferences]);
 
   if (isLoading || !user) {
     return (
@@ -60,6 +82,7 @@ export default function LearnerDashboardPage() {
 
           {/* User profile & Logout */}
           <div className="flex items-center gap-4 pr-24 sm:pr-28">
+            <RoleAuraBadge />
             <div className="hidden sm:flex flex-col text-right">
               <span className="text-xs font-bold text-[#1C1917]">
                 {profile?.full_name || user.email?.split('@')[0]}
@@ -130,6 +153,14 @@ export default function LearnerDashboardPage() {
               )}
             </p>
           </div>
+        </div>
+
+        {/* Personalized Blueprint Wizard */}
+        <div className="mt-8">
+          <LearnerBlueprintWizard
+            initialPreferences={preferences}
+            onSaved={(updated) => setPreferences(updated)}
+          />
         </div>
 
         {/* Workspace Quick Grid */}

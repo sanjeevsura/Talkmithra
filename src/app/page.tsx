@@ -3,6 +3,7 @@
 import React from 'react';
 import { Navbar } from '@/components/landing/Navbar';
 import { HeroSection } from '@/components/landing/HeroSection';
+import { InteractiveSandbox } from '@/components/landing/InteractiveSandbox';
 import { SpokenOnlySection } from '@/components/landing/SpokenOnlySection';
 import { HowItWorksSection } from '@/components/landing/HowItWorksSection';
 import { LanguagePillsSection } from '@/components/landing/LanguagePillsSection';
@@ -16,6 +17,7 @@ export default function HomePage() {
       <SplashScreen />
       <Navbar />
       <HeroSection />
+      <InteractiveSandbox />
       <SpokenOnlySection />
       <HowItWorksSection />
       <LanguagePillsSection />

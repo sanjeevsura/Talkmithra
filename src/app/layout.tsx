@@ -9,6 +9,7 @@ import {
 import './globals.css';
 import { LanguageProvider } from '@/contexts/LanguageContext';
 import { AuthProvider } from '@/contexts/AuthContext';
+import { RoleThemeProvider } from '@/contexts/RoleThemeContext';
 import { LanguageSwitcher } from '@/components/language/LanguageSwitcher';
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -75,9 +76,11 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-[#FAF8F5] text-[#1C1917] antialiased">
         <LanguageProvider>
           <AuthProvider>
-            {/* Global Floating Language Switcher available across all pages */}
-            <LanguageSwitcher />
-            {children}
+            <RoleThemeProvider>
+              {/* Global Floating Language Switcher available across all pages */}
+              <LanguageSwitcher />
+              {children}
+            </RoleThemeProvider>
           </AuthProvider>
         </LanguageProvider>
       </body>

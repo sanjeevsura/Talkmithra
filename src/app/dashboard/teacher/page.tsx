@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -15,17 +15,41 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { RoleAuraBadge } from '@/contexts/RoleThemeContext';
+import { TeacherVerificationStudio } from '@/components/teacher/TeacherVerificationStudio';
+import { createClient } from '@/lib/supabase/client';
+import { TeacherVerification } from '@/types/database.types';
 
 export default function TeacherDashboardPage() {
   const router = useRouter();
   const { user, profile, isLoading, signOut } = useAuth();
   const { t, currentConfig } = useLanguage();
+  const [verification, setVerification] = useState<TeacherVerification | null>(null);
+  const supabase = createClient();
+
+  const loadVerification = useCallback(async (userId: string) => {
+    try {
+      const { data } = await supabase
+        .from('teacher_verifications')
+        .select('*')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (data) {
+        setVerification(data as TeacherVerification);
+      }
+    } catch (e) {
+      console.warn('Verification load notice:', e);
+    }
+  }, [supabase]);
 
   useEffect(() => {
     if (!isLoading && !user) {
       router.push('/auth?mode=login');
+    } else if (user) {
+      loadVerification(user.id);
     }
-  }, [user, isLoading, router]);
+  }, [user, isLoading, router, loadVerification]);
 
   if (isLoading || !user) {
     return (
@@ -58,6 +82,7 @@ export default function TeacherDashboardPage() {
 
           {/* User profile & Logout */}
           <div className="flex items-center gap-4 pr-24 sm:pr-28">
+            <RoleAuraBadge />
             <div className="hidden sm:flex flex-col text-right">
               <span className="text-xs font-bold text-[#1C1917]">
                 {profile?.full_name || user.email?.split('@')[0]}
@@ -122,11 +147,21 @@ export default function TeacherDashboardPage() {
             <p className="mt-1 text-xs text-[#57534E] leading-relaxed max-w-3xl">
               {t(
                 'dashboard.teacherWelcomeNotice',
-                'Welcome to the Mithra teaching community. Your profile is in active status. Complete verification details to receive learning requests.'
+                'Welcome to the Mithra teaching community. Complete your 4-layer verification and dual-language assessment to unlock student matching.'
               )}{' '}
-              As per security guidelines, teaching privileges require a quick verification check before student matching is enabled.
+              As per security guidelines, teaching privileges require passing KYC identity checks, dual-language proof verification, a 30s voice sample, and scoring 80%+ on our anti-cheating proctored test.
             </p>
           </div>
+        </div>
+
+        {/* 4-Layer Teacher Verification Studio */}
+        <div className="mt-8">
+          <TeacherVerificationStudio
+            existingVerification={verification}
+            onSubmitted={() => {
+              if (user) loadVerification(user.id);
+            }}
+          />
         </div>
 
         {/* Workspace Quick Grid */}

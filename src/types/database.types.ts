@@ -15,18 +15,46 @@ export interface Profile {
 }
 
 export type LearningMode = 'spoken_only' | 'full_script';
-export type PreferredMedium = 'chat' | 'voice' | 'video' | 'slides';
+export type PreferredMedium = 'chat' | 'voice' | 'video' | 'presentation';
+
+export interface LearnerPreference {
+  user_id: string;
+  age_group: '18-24' | '25-34' | '35-44' | '45+';
+  gender?: string | null;
+  city_state: string;
+  known_languages: string[];
+  target_language: string;
+  preferred_dialect?: string | null;
+  learning_mode: LearningMode;
+  proficiency_level: string;
+  learning_goal: string;
+  preferred_medium: PreferredMedium;
+  custom_teaching_style: string;
+  created_at?: string;
+  updated_at?: string;
+}
 
 export interface TeacherVerification {
   id: string;
   user_id: string;
   target_language: string;
-  bio?: string | null;
-  no_script_friendly: boolean;
-  proof_doc_url?: string | null;
-  grammar_score?: number | null;
+  bridge_language: string;
+  spoken_only_specialist: boolean;
+  government_id_url: string;
+  target_lang_proof_url: string;
+  bridge_lang_proof_url: string;
+  unscripted_voice_sample_url: string;
+  teaching_methodology_bio: string;
+  code_of_conduct_accepted: boolean;
+  target_lang_score: number;
+  bridge_lang_score: number;
+  overall_score: number;
   status: 'pending' | 'approved' | 'rejected';
+  admin_notes?: string | null;
   created_at: string;
+  updated_at?: string;
+  // Join fields
+  profiles?: Profile;
 }
 
 export interface SessionRequest {

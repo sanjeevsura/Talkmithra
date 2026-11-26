@@ -9,6 +9,7 @@
     "howItWorks": "How It Works",
     "spokenOnly": "Spoken-Only Track",
     "languages": "Languages",
+    "interactiveSandbox": "Live Sandbox",
     "login": "Log In",
     "getStarted": "Get Started",
     "logout": "Log Out"
@@ -24,7 +25,26 @@
     "exploreLanguages": "Explore 22 Indian Languages",
     "activeLearners": "Active Conversations",
     "verifiedSpeakers": "Verified Native Mithras",
-    "satisfactionRate": "Confidence Rating"
+    "satisfactionRate": "Confidence Rating",
+    "quote1": "A language lives in human laughter, warmth, and culture—not in algorithms alone. Learn from people, practice with technology.",
+    "quote2": "AI can drill your pronunciation, but only another human can teach you the soul of a language.",
+    "quote3": "Real fluency is feeling understood by a real person. Connect first, master forever."
+  },
+  "sandbox": {
+    "badge": "Human + AI Loop in Action",
+    "title": "Interactive Spoken Conversation Simulator",
+    "subtitle": "Click any real-life Indian scenario below. See how your human Mithra teaches you spoken slang, and how your AI Voice Companion helps you master pronunciation afterward.",
+    "step1Badge": "Step 1: Real Human Lesson",
+    "step1Title": "Learn Spoken Phrase & Local Nuance",
+    "step2Badge": "Step 2: AI Voice Companion",
+    "step2Title": "Post-Session Pronunciation & Spelling Drill",
+    "listenSpoken": "Listen to Spoken Audio",
+    "playing": "Speaking...",
+    "scenarioHyderabad": "Street Food in Hyderabad",
+    "scenarioChennai": "Auto Ride in Chennai",
+    "scenarioBengaluru": "Office Banter in Bengaluru",
+    "scenarioDelhi": "Bargaining in Delhi",
+    "noAlphabetNotice": "100% Phonetic English Transliteration — No Script Memorization Needed!"
   },
   "spokenOnly": {
     "badge": "Core Differentiator",
@@ -98,7 +118,48 @@
     "active": "Active",
     "logout": "Log Out",
     "spokenModeNotice": "Your Spoken-Only preference is saved. Teachers will communicate using phonetic transliteration and direct voice audio.",
-    "teacherWelcomeNotice": "Welcome to the Mithra teaching community. Your profile is in active status. Complete verification details to receive learning requests."
+    "teacherWelcomeNotice": "Welcome to the Mithra teaching community. Complete your 4-layer verification and dual-language assessment to unlock student matching."
+  },
+  "learnerOnboarding": {
+    "title": "Personalize Your Learning Blueprint",
+    "subtitle": "Help your teacher prepare the exact conversations you need before your first session.",
+    "ageGroup": "Age Group (18+ Required)",
+    "cityState": "Your City & State",
+    "knownLanguages": "Languages You Already Know (Bridge Languages)",
+    "targetLanguage": "Language You Want to Learn",
+    "preferredDialect": "Preferred Regional Dialect / Accent",
+    "learningMode": "Learning Track",
+    "spokenOnly": "Spoken & Listening Only (No Script/Alphabet)",
+    "fullScript": "Full Fluency (Speaking + Reading/Writing)",
+    "proficiency": "Your Current Level",
+    "learningGoal": "Primary Goal",
+    "preferredMedium": "Preferred Conversation Medium",
+    "customInstructions": "How I Want to Be Taught (Custom Instructions)",
+    "customInstructionsPlaceholder": "e.g., 'Please correct my mistakes immediately, teach me local slang, focus on market and restaurant phrases, and go slow.' (minimum 20 characters)",
+    "saveBlueprint": "Save Learning Blueprint",
+    "savedSuccess": "Learning blueprint updated successfully!"
+  },
+  "teacherVerification": {
+    "title": "Mithra Dual-Language Verification & Screening",
+    "subtitle": "4-Layer Screening: KYC ID, Dual-Language Proofs, 30s Voice Prompt, and Proctored Assessment.",
+    "step1": "1. Languages & Bio",
+    "step2": "2. Proof Documents & KYC",
+    "step3": "3. 30s Voice Sample",
+    "step4": "4. Dual-Language Test",
+    "targetLang": "Language You Will Teach",
+    "bridgeLang": "Bridge Language (Medium of Explanation)",
+    "spokenSpecialist": "I specialize in Spoken-Only (No Alphabet) Teaching",
+    "teachingBio": "Teaching Methodology & Bio (minimum 100 characters)",
+    "governmentId": "Government ID Proof (Aadhaar / Passport / Voter ID)",
+    "targetProof": "Target Language Qualification Proof (Marksheet / Certificate / Domicile)",
+    "bridgeProof": "Bridge Language Fluency Proof",
+    "voiceSample": "30-Second Unscripted Voice Sample",
+    "startRecording": "Record 30s Voice Sample",
+    "stopRecording": "Stop Recording",
+    "testTitle": "Dual-Language Proctored Assessment",
+    "testInstructions": "Anti-Cheating Active: 45 seconds per question. Right-click, copying, and tab-switching are strictly monitored. Minimum 80% required in both languages to qualify.",
+    "topScorerBadge": "Top Scorer (90%+): Ranked First in Learner Recommendations",
+    "submitApplication": "Submit Verification for Admin Review"
   },
   "admin": {
     "title": "TalkMithra Security Vault",
@@ -110,7 +171,10 @@
     "metricsTitle": "Platform Health & Metrics",
     "verificationsPending": "Pending Verifications",
     "activeSessions": "Active Conversations",
-    "systemStatus": "System Operational"
+    "systemStatus": "System Operational",
+    "queueTitle": "Dual-Language Teacher Applications",
+    "approveBtn": "Approve Credentials",
+    "rejectBtn": "Reject Application"
   },
   "languageModal": {
     "title": "Select Interface Language",
