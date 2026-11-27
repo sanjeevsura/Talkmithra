@@ -22,22 +22,22 @@ export const AI_PERSONAS: Record<'kavya' | 'arjun' | 'meera', AIPersonaConfig> =
     id: 'kavya',
     name: 'Kavya',
     title: 'Warm & Encouraging Mentor',
-    description: 'Speaks with warm cadence, celebrates small wins, and guides rhythm gently.',
+    description: 'Speaks with warm cadence, celebrates small wins, and guides rhythm gently like an elder sister.',
     gender: 'female',
     rate: 0.95,
     pitch: 1.05,
-    speechVoicePattern: /(Google.*Hindi|Google.*India|Microsoft.*Heera|Zira|Samantha|Natural)/i,
+    speechVoicePattern: /(Google.*Hindi|Google.*India|Microsoft.*Heera|Zira|Samantha|Natural|en-IN|hi-IN)/i,
     greetingPrompt: 'Namaste! I am Kavya. I reviewed your lesson today and picked the best spoken phrases for us to practice together. Ready?',
   },
   arjun: {
     id: 'arjun',
     name: 'Arjun',
     title: 'Friendly Local Peer',
-    description: 'Upbeat conversational style focused on everyday banter, street slang, and natural cadence.',
+    description: 'Upbeat conversational style focused on everyday banter, street slang, and natural college/local cadence.',
     gender: 'male',
-    rate: 1.0,
-    pitch: 0.95,
-    speechVoicePattern: /(Google.*India|Microsoft.*Ravi|David|Alex|Natural)/i,
+    rate: 1.05,
+    pitch: 0.98,
+    speechVoicePattern: /(Google.*India|Microsoft.*Ravi|David|Alex|Natural|en-IN)/i,
     greetingPrompt: 'Hey there! Arjun here. Let us drill the slang and conversational idioms you practiced with your teacher. Let’s jump in!',
   },
   meera: {
@@ -46,9 +46,9 @@ export const AI_PERSONAS: Record<'kavya' | 'arjun' | 'meera', AIPersonaConfig> =
     title: 'Slow & Patient Pronunciation Guide',
     description: 'Articulates every phonetic syllable clearly at an unhurried, comfortable pace for spoken learners.',
     gender: 'female',
-    rate: 0.82,
+    rate: 0.85,
     pitch: 1.0,
-    speechVoicePattern: /(Google.*Hindi|Google.*India|Microsoft.*Kalpana|Victoria|Natural)/i,
+    speechVoicePattern: /(Google.*Hindi|Google.*India|Microsoft.*Kalpana|Victoria|Natural|hi-IN|en-IN)/i,
     greetingPrompt: 'Vanakkam! I am Meera. We will take our time with each syllable. No rush, no alphabet to memorize—just pure sound.',
   },
 };
@@ -220,11 +220,12 @@ export class AIMithraService {
   }
 
   /**
-   * Speaks aloud using Web Speech API with the selected persona configuration.
+   * Speaks aloud using Web Speech API with authentic Indian voice selection and persona tuning.
    */
   public static speakWithPersona(
     text: string,
     personaId: 'kavya' | 'arjun' | 'meera',
+    targetLang?: string,
     onEnd?: () => void
   ): SpeechSynthesisUtterance | null {
     if (typeof window === 'undefined' || !window.speechSynthesis) return null;
@@ -237,7 +238,34 @@ export class AIMithraService {
     utterance.pitch = persona.pitch;
 
     const voices = window.speechSynthesis.getVoices();
-    const matchedVoice = voices.find((v) => persona.speechVoicePattern.test(v.name));
+
+    // 1. Look for region-specific voice matching target language or Indian English
+    let matchedVoice = null;
+    if (targetLang) {
+      const langPrefix = targetLang.toLowerCase();
+      matchedVoice = voices.find(
+        (v) =>
+          v.lang.toLowerCase().startsWith(langPrefix) ||
+          v.lang.toLowerCase().replace('_', '-').startsWith(`${langPrefix}-in`)
+      );
+    }
+
+    // 2. If no target language voice, prioritize Indian English / Hindi voices (for natural desi cadence)
+    if (!matchedVoice) {
+      matchedVoice = voices.find(
+        (v) =>
+          v.lang.toLowerCase().includes('en-in') ||
+          v.lang.toLowerCase().includes('hi-in') ||
+          v.name.toLowerCase().includes('india') ||
+          v.name.toLowerCase().includes('hindi')
+      );
+    }
+
+    // 3. Fallback to persona pattern
+    if (!matchedVoice) {
+      matchedVoice = voices.find((v) => persona.speechVoicePattern.test(v.name));
+    }
+
     if (matchedVoice) {
       utterance.voice = matchedVoice;
     }
@@ -249,5 +277,30 @@ export class AIMithraService {
 
     window.speechSynthesis.speak(utterance);
     return utterance;
+  }
+
+  /**
+   * Calls the secure Gemini AI Tutor endpoint (/api/ai-mithra/chat)
+   */
+  public static async requestGeminiTutorChat(payload: {
+    sessionId: string;
+    persona: 'kavya' | 'arjun' | 'meera';
+    learnerMessage: string;
+    practiceMode?: string;
+    targetLanguage?: string;
+    bridgeLanguage?: string;
+    learningMode?: string;
+  }) {
+    const res = await fetch('/api/ai-mithra/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      throw new Error(`Gemini Tutor error: ${res.statusText}`);
+    }
+
+    return await res.json();
   }
 }
