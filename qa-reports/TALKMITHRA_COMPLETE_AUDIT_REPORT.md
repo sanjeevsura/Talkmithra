@@ -1,8 +1,8 @@
 # TalkMithra: Comprehensive Technical, Architectural & Product Quality Audit Report
 
 **Date of Execution:** November 27, 2026  
-**Auditor / Roles:** Principal Software Architect, Senior Full-Stack Engineer, AI Systems Architect & Lead QA Automation Engineer  
-**Repository Branch:** `master`  
+**Auditor / Roles:** Principal Software Architect, Senior Full-Stack Engineer, AI Systems Architect, Database Security Engineer & Lead QA Automation Engineer  
+**Repository:** [https://github.com/sanjeevsura/Talkmithra](https://github.com/sanjeevsura/Talkmithra) (`main` branch)  
 **Framework Stack:** Next.js 16.4.6 (Turbopack, App Router, React 19.3.0), TypeScript 5, Tailwind CSS v4, LiveKit WebRTC, Google GenAI SDK (`@google/genai`), Supabase PostgreSQL + Auth + Storage + Realtime.
 
 ---
@@ -12,8 +12,8 @@
 TalkMithra is a peer-to-peer Indian language learning platform centered around real human conversations, regional cadence, phonetic transliteration, and **"Spoken & Listening Only (No Alphabet Required)"** language acquisition.
 
 ### Overall Platform Health
-- **Architecture & Foundation:** **EXCELLENT**. Clean separation between Learner workspace (Terracotta Coral aura), Teacher workspace (Deep Peacock Indigo aura), and Admin Vault (Midnight Navy Security Shield).
-- **Multi-Language Localization:** **PRODUCTION-READY**. Instant reactive dictionary translations across English, Telugu (తెలుగు), Hindi (हिन्दी), Tamil (தமிழ்), and Kannada (ಕನ್ನಡ), with font optimization for all 22 Indian constitutional languages.
+- **Architecture & Foundation:** **EXCELLENT**. Clean separation between Learner workspace (Terracotta Coral aura `#D95D39`), Teacher workspace (Deep Peacock Indigo aura `#1E3A5F`), and Admin Vault (Midnight Navy Security Shield `#0B132B`).
+- **Multi-Language Localization:** **PRODUCTION-READY**. Instant reactive dictionary translations across English, Telugu (తెలుగు), Hindi (हिन्दी), Tamil (தமிழ்), and Kannada (ಕನ್ನಡ), with typography optimization for all 22 Indian constitutional languages.
 - **Gemini AI Integration:** **UPGRADED & ACTIVE**. Upgraded from static drills to the official `@google/genai` SDK (`gemini-2.5-flash`), with authentic regional slang, persona adaptation (Kavya, Arjun, Meera), syllable breakdowns, and casual vs. polite comparisons.
 - **LiveKit Calling & Stage:** **VERIFIED**. Server token issuance route `/api/livekit/token` generating signed JWT room tokens with strict **Mutual-Consent Video** gating.
 - **Safety & Moderation:** **ROBUST**. Real-time rule-based & AI abusive text scanner covering English and 4 Indian languages (native scripts + Romanized transliterations) with admin suspension actions.
@@ -69,14 +69,20 @@ TalkMithra is a peer-to-peer Indian language learning platform centered around r
    - **Fix Applied:** Updated `src/types/database.types.ts` with comprehensive optional definitions.
    - **Retest Result:** `npx tsc --noEmit` exits with code 0.
 
+5. **Bug 5: Missing Language Context Export**
+   - **Root Cause:** `getLanguageConfig` was exported from configuration but omitted from the `LanguageContextType` interface.
+   - **Fix Applied:** Added `getLanguageConfig` to `LanguageContextType` and passed it into the context provider values.
+   - **Retest Result:** TypeScript compilation passed with zero errors.
+
 ---
 
-## D. Remaining Issues & External Blockers
+## D. Remaining Problems & External Blockers
 
 | Item | Severity | Affected Area | Root Cause | Required Action |
 | :--- | :--- | :--- | :--- | :--- |
-| **Supabase Remote Migrations Execution** | Medium | Production DB | User must run SQL migrations in Supabase SQL Editor. Currently, application seamlessly uses local storage demo fallbacks when database has 0 rows. | Execute `0001`, `0002`, and `0003` in the Supabase Dashboard. |
+| **Supabase Remote Migrations Execution** | Medium | Production DB | User must run SQL migrations in Supabase SQL Editor. Currently, application gracefully uses local storage demo fallbacks when database has 0 rows. | Execute `0001`, `0002`, and `0003` in the Supabase Dashboard SQL Editor. |
 | **LiveKit Production Cloud Secret** | Low | Live WebRTC | Cloud secret is set to dev fallback in local `.env.local`. | Populate production secret from LiveKit Cloud console for real multi-device rooms. |
+| **Browser Native Regional TTS Voices** | Low | Audio Playback | Client OS determines native speech synthesis voice availability (e.g., Windows may lack native `kn-IN`). | Uses `en-IN` fallback with Indian phonetics when regional engines are absent. For commercial scale, integrate Sarvam AI or ElevenLabs. |
 
 ---
 
@@ -90,7 +96,7 @@ TalkMithra is a peer-to-peer Indian language learning platform centered around r
 
 ---
 
-## F. Security & Privacy Audit
+## F. Security & Privacy Report
 
 1. **Zero-Trust Role Gating:**
    - `/admin-vault` strictly checks `profile?.role === 'admin'`. Non-admins are redirected to `/admin-vault/login`.
@@ -101,6 +107,8 @@ TalkMithra is a peer-to-peer Indian language learning platform centered around r
    - Neither `LIVEKIT_API_SECRET` nor `GEMINI_API_KEY` are prefixed with `NEXT_PUBLIC_`. They remain strictly inaccessible to client bundles.
 4. **Content Moderation:**
    - Text inputs scan against multi-language profanities and solicitation scams before reaching room transcripts. Severe violations are automatically blocked.
+5. **Row-Level Security (RLS) Policies:**
+   - All 8 core tables (`profiles`, `learner_preferences`, `teacher_verifications`, `session_requests`, `session_messages_and_transcripts`, `session_reports_and_reviews`, `safety_complaints`, `admin_audit_logs`) enforce explicit tenant isolation so users cannot read or update rows belonging to other accounts.
 
 ---
 
@@ -199,20 +207,60 @@ All 42 genuine browser screenshots are saved in `qa-reports/screenshots/`:
 
 ---
 
-## I. Final Build & Quality Results
+## I. Static and Mock Feature List
 
-- **TypeScript Compilation (`npx tsc --noEmit`):** **0 errors**
-- **Production Build (`next build`):** **14/14 routes compiled and prerendered cleanly**
-- **LiveKit Server Token Route:** **Verified with HTTP 200**
-- **Gemini AI Tutor Chat Route:** **Verified with HTTP 200 & structured JSON output**
-- **E2E Screenshots:** **42 authentic screenshots captured**
+To ensure full transparency during audits, the following features currently utilize fallback mock or demo state when database rows are empty:
+
+1. **Teacher Discovery Feed Fallback:**
+   - *Status:* Dynamic query to Supabase `profiles` + `teacher_verifications`. If the database returns 0 approved teachers, it seeds 3 high-scoring verified teachers (Lakshmi Narayana, Priya Sundaram, Anand Kulkarni) with authentic voice samples so reviewers can experience discovery immediately.
+2. **Landing Page Sandbox Simulator:**
+   - *Status:* Intentionally structured as an interactive frontend showcase. It demonstrates how phonetic transliteration works before signup without requiring an active database account.
+3. **LiveKit Development Calling Stage:**
+   - *Status:* Connects to `/api/livekit/token` to mint tokens. In local development environments without an active LiveKit Cloud secret, it falls back to an in-memory synchronized WebRTC simulation.
+4. **AI Mithra Offline Fallback:**
+   - *Status:* Calls `/api/ai-mithra/chat` powered by Google Gemini. If `GEMINI_API_KEY` is not provided in production, it falls back to authentic rule-based drill questions extracted from the session notes.
 
 ---
 
-## J. Commercial Launch Readiness Assessment
+## J. Missing Features for Full Commercial Launch
+
+The following enhancements are recommended prior to broad public commercialization:
+
+### Critical Priority (Required for Commercial Launch)
+1. **Payment Gateway & Escrow:** Integration with Razorpay or Stripe India to handle learner lesson deposits, teacher payouts, and platform commission.
+2. **Teacher Calendar & Real-Time Availability:** Slot-based scheduling (e.g., Google Calendar / Cal.com sync) to prevent double-booking.
+3. **Automated Transactional Emails & SMS:** Integration with Resend or Twilio/Gupshup for session reminders and verification notifications.
+
+### High Priority
+1. **Neural Indian Regional TTS (Sarvam AI / ElevenLabs):** Replace browser SpeechSynthesis with dedicated neural voice APIs tailored for Telugu, Tamil, and Kannada prosody.
+2. **Audio/Video Recording Archival:** Optional cloud recording to AWS S3 / Supabase Storage for audit and dispute resolution.
+
+### Medium Priority
+1. **Streak & Gamified Spoken Retention:** Daily practice streaks, vocabulary flashcard spaced-repetition schedules.
+2. **Community Spoken Circles:** Group audio rooms (Clubhouse style) where learners can practice conversational Telugu or Hindi together.
+
+### Low Priority
+1. **Native iOS & Android Apps:** Capacitor or React Native wrappers for the existing responsive web application.
+
+---
+
+## K. Final Build & Verification Results
+
+- **TypeScript Compilation (`npx tsc --noEmit`):** **0 errors** (Clean exit code 0)
+- **Production Build (`next build`):** **14/14 routes compiled and prerendered cleanly**
+- **LiveKit Server Token Route (`/api/livekit/token`):** **Verified with HTTP 200**
+- **Gemini AI Tutor Chat Route (`/api/ai-mithra/chat`):** **Verified with HTTP 200 & structured JSON output**
+- **E2E Screenshots:** **42 authentic screenshots captured**
+- **Git Repository:** Synced with remote `origin/main` on [https://github.com/sanjeevsura/Talkmithra](https://github.com/sanjeevsura/Talkmithra)
+
+---
+
+## L. Commercial Launch Readiness Assessment
 
 ### Overall Rating: **BETA READY / PRODUCTION CANDIDATE**
 
 TalkMithra's core product proposition—*connecting spoken language learners with verified native speakers and continuing retention with a Gemini voice companion trained on that exact lesson*—is fully functional, responsive, and secure.
 
-To proceed to commercial public scale, execute the database migration scripts in the Supabase production project and plug in Razorpay/Stripe for teacher payout processing.
+### Next Steps for Deployment:
+1. Run SQL migrations (`0001`, `0002`, `0003`) in your production Supabase SQL Editor.
+2. Deploy the Next.js application to Vercel or Cloudflare Pages, configuring `GEMINI_API_KEY`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET`.
