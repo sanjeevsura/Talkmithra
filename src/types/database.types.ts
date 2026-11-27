@@ -17,6 +17,31 @@ export interface Profile {
 export type LearningMode = 'spoken_only' | 'full_script';
 export type PreferredMedium = 'chat' | 'voice' | 'video' | 'presentation';
 
+export function normalizePreferredMedium(
+  medium: PreferredMedium[] | PreferredMedium | string[] | string | undefined | null
+): PreferredMedium[] {
+  if (!medium) return ['voice', 'chat'];
+  if (Array.isArray(medium)) {
+    const valid = medium.filter((m) =>
+      ['chat', 'voice', 'video', 'presentation'].includes(m as any)
+    ) as PreferredMedium[];
+    return valid.length > 0 ? valid : ['voice', 'chat'];
+  }
+  if (typeof medium === 'string') {
+    if (medium === 'voice_call') return ['voice'];
+    if (medium.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(medium);
+        if (Array.isArray(parsed)) return normalizePreferredMedium(parsed);
+      } catch {}
+    }
+    if (['chat', 'voice', 'video', 'presentation'].includes(medium)) {
+      return [medium as PreferredMedium];
+    }
+  }
+  return ['voice', 'chat'];
+}
+
 export interface LearnerPreference {
   user_id: string;
   age_group: '18-24' | '25-34' | '35-44' | '45+';
@@ -28,7 +53,7 @@ export interface LearnerPreference {
   learning_mode: LearningMode;
   proficiency_level: string;
   learning_goal: string;
-  preferred_medium: PreferredMedium;
+  preferred_medium: PreferredMedium[];
   custom_teaching_style: string;
   created_at?: string;
   updated_at?: string;
@@ -65,7 +90,7 @@ export interface SessionRequest {
   target_language: string;
   bridge_language: string;
   learning_mode: LearningMode;
-  preferred_medium: PreferredMedium;
+  preferred_medium: PreferredMedium[];
   custom_requirements: string;
   scheduled_time?: string | null;
   scheduled_at?: string | null;

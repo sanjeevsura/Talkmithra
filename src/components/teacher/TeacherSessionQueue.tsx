@@ -21,7 +21,7 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { SessionRequest } from '@/types/database.types';
+import { SessionRequest, normalizePreferredMedium } from '@/types/database.types';
 
 export function TeacherSessionQueue() {
   const { user } = useAuth();
@@ -53,46 +53,12 @@ export function TeacherSessionQueue() {
       if (!error && data && data.length > 0) {
         setRequests(data as SessionRequest[]);
       } else {
-        // Fallback for demo or when database table has no rows for current user
-        const local = JSON.parse(localStorage.getItem('talkmithra_demo_sessions') || '[]');
-        const teacherSessions = local.filter((s: any) => s.teacher_id === user.id);
-
-        if (teacherSessions.length === 0) {
-          const samplePending: any = {
-            id: 'req-teacher-demo-1',
-            learner_id: 'usr-learner-suresh',
-            teacher_id: user.id,
-            target_language: 'te',
-            bridge_language: 'en',
-            learning_mode: 'spoken_only',
-            preferred_medium: 'voice_call',
-            custom_requirements: 'I recently moved to Vijayawada. I need to learn polite greetings, asking for bus/auto directions, and ordering Andhra meals with correct pronunciation.',
-            scheduled_at: new Date(Date.now() + 3600000).toISOString(),
-            status: 'pending',
-            created_at: new Date().toISOString(),
-            learner_name: 'Suresh Kumar',
-          };
-          const sampleAccepted: any = {
-            id: 'req-teacher-demo-2',
-            learner_id: 'usr-learner-priya',
-            teacher_id: user.id,
-            target_language: 'te',
-            bridge_language: 'en',
-            learning_mode: 'spoken_only',
-            preferred_medium: 'voice_call',
-            custom_requirements: 'Conversational Telugu slang and common idioms for office small talk.',
-            scheduled_at: new Date().toISOString(),
-            status: 'accepted',
-            created_at: new Date().toISOString(),
-            learner_name: 'Priya Verma',
-          };
-          setRequests([samplePending, sampleAccepted]);
-        } else {
-          setRequests(teacherSessions);
-        }
+        // Pure real Supabase data — no mock sessions
+        setRequests([]);
       }
     } catch (err) {
       console.warn('Teacher requests query notice:', err);
+      setRequests([]);
     } finally {
       setLoading(false);
     }
@@ -111,20 +77,13 @@ export function TeacherSessionQueue() {
         .eq('id', sessionId);
 
       if (error) {
-        console.warn('Status update fallback to local storage:', error);
+        console.warn('Status update notice:', error);
       }
 
-      // Update state locally
+      // Update state
       setRequests((prev) =>
         prev.map((r) => (r.id === sessionId ? { ...r, status: newStatus } : r))
       );
-
-      // Update demo localStorage
-      const local = JSON.parse(localStorage.getItem('talkmithra_demo_sessions') || '[]');
-      const updated = local.map((s: any) =>
-        s.id === sessionId ? { ...s, status: newStatus } : s
-      );
-      localStorage.setItem('talkmithra_demo_sessions', JSON.stringify(updated));
 
       setActionSuccess(
         newStatus === 'accepted'
@@ -290,10 +249,17 @@ export function TeacherSessionQueue() {
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-[#78716C]">Medium:</span>
-                        <span className="font-bold text-[#1C1917] capitalize">
-                          {request.preferred_medium?.replace('_', ' ') || 'Voice Call'}
-                        </span>
+                        <span className="text-[#78716C]">Selected Mediums:</span>
+                        <div className="flex flex-wrap items-center gap-1 justify-end">
+                          {normalizePreferredMedium(request.preferred_medium).map((m) => (
+                            <span
+                              key={m}
+                              className="px-2 py-0.5 rounded-full bg-[#1E3A5F]/10 text-[#1E3A5F] font-bold text-[10px] capitalize"
+                            >
+                              {m === 'voice' ? '🎙️ Voice' : m === 'chat' ? '💬 Chat' : m === 'video' ? '📹 Video' : '📊 Slides'}
+                            </span>
+                          ))}
+                        </div>
                       </div>
 
                       {request.custom_requirements && (

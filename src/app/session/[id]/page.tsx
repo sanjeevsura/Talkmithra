@@ -30,7 +30,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { ModerationService } from '@/services/moderation.service';
 import { ReportComplaintModal } from '@/components/shared/ReportComplaintModal';
-import { SessionMessage, ExtractedVocabularyItem, SessionRequest } from '@/types/database.types';
+import { SessionMessage, ExtractedVocabularyItem, SessionRequest, normalizePreferredMedium } from '@/types/database.types';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -424,6 +424,16 @@ function LiveSessionRoomInner({ params }: PageProps) {
                 Spoken-Only Track
               </span>
             )}
+            <div className="hidden lg:flex items-center gap-1.5 ml-2">
+              {normalizePreferredMedium(sessionData?.preferred_medium).map((m) => (
+                <span
+                  key={m}
+                  className="px-2 py-0.5 rounded-full bg-[#1E3A5F]/40 border border-[#1E3A5F]/60 text-sky-300 text-[10px] font-bold capitalize"
+                >
+                  {m === 'voice' ? '🎙️ Voice' : m === 'chat' ? '💬 Chat' : m === 'video' ? '📹 Video' : '📊 Slides'}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
 

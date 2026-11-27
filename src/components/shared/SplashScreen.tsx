@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageSquareText, Sparkles, HeartHandshake } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { FloatingLanguageParticles } from '@/components/landing/FloatingLanguageParticles';
 
 export function SplashScreen() {
   const [isVisible, setIsVisible] = useState(true);
@@ -45,8 +46,10 @@ export function SplashScreen() {
           initial={{ opacity: 1 }}
           exit={{ opacity: 0, scale: 0.98 }}
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#FAF8F5] px-6 text-center select-none"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#FAF8F5] px-6 text-center select-none overflow-hidden"
         >
+          {/* Ambient Multilingual Floating Particles */}
+          <FloatingLanguageParticles interactive={false} className="opacity-50" />
           <motion.div
             initial={{ scale: 0.85, opacity: 0, y: 15 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}

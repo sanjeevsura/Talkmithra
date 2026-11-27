@@ -13,11 +13,19 @@ import {
   MessageSquare,
   Compass,
   Save,
+  Mic,
+  Video,
+  Monitor,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { LearnerPreference, LearningMode, PreferredMedium } from '@/types/database.types';
+import {
+  LearnerPreference,
+  LearningMode,
+  PreferredMedium,
+  normalizePreferredMedium,
+} from '@/types/database.types';
 import { SUPPORTED_LANGUAGES } from '@/config/languages';
 
 export function LearnerBlueprintWizard({
@@ -54,8 +62,8 @@ export function LearnerBlueprintWizard({
   const [learningGoal, setLearningGoal] = useState(
     initialPreferences?.learning_goal || 'Daily Life & Travel'
   );
-  const [preferredMedium, setPreferredMedium] = useState<PreferredMedium>(
-    initialPreferences?.preferred_medium || 'voice'
+  const [preferredMedium, setPreferredMedium] = useState<PreferredMedium[]>(
+    normalizePreferredMedium(initialPreferences?.preferred_medium)
   );
   const [customTeachingStyle, setCustomTeachingStyle] = useState(
     initialPreferences?.custom_teaching_style ||
@@ -65,6 +73,18 @@ export function LearnerBlueprintWizard({
   const [isLoading, setIsLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Toggle preferred communication mode (multi-select, at least 1 required)
+  const handleToggleMedium = (mode: PreferredMedium) => {
+    setPreferredMedium((prev) => {
+      if (prev.includes(mode)) {
+        if (prev.length <= 1) return prev; // Keep at least 1 selected
+        return prev.filter((m) => m !== mode);
+      } else {
+        return [...prev, mode];
+      }
+    });
+  };
 
   // Toggle known language
   const handleToggleKnownLang = (langName: string) => {
@@ -357,13 +377,13 @@ export function LearnerBlueprintWizard({
           </div>
         </div>
 
-        {/* Section 4: Goals, Level & Medium */}
+        {/* Section 4: Goals & Proficiency */}
         <div className="pt-4 border-t border-[#E6DFD5]">
           <h4 className="text-xs font-bold uppercase tracking-wider text-[#57534E] mb-3">
-            4. Goals & Medium
+            4. Goals & Proficiency
           </h4>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="text-xs font-bold text-[#1C1917] block mb-1.5">
                 {t('learnerOnboarding.proficiency', 'Current Level')}
@@ -396,26 +416,98 @@ export function LearnerBlueprintWizard({
                 <option value="Academic">Academic Interest</option>
               </select>
             </div>
-
-            <div>
-              <label className="text-xs font-bold text-[#1C1917] block mb-1.5">
-                {t('learnerOnboarding.preferredMedium', 'Preferred Medium')}
-              </label>
-              <select
-                value={preferredMedium}
-                onChange={(e: any) => setPreferredMedium(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-2xl bg-[#FAF8F5] border border-[#E6DFD5] text-xs font-semibold text-[#1C1917]"
-              >
-                <option value="voice">1-on-1 Voice Call (LiveKit)</option>
-                <option value="chat">Interactive Text Chat + Transliteration</option>
-                <option value="video">Mutual-Consent Video Call</option>
-                <option value="presentation">Presentation / Slides Stage</option>
-              </select>
-            </div>
           </div>
         </div>
 
-        {/* Section 5: Custom Teaching Style (How I want to be taught) */}
+        {/* Section 5: Multi-Select Communication Modes */}
+        <div className="pt-4 border-t border-[#E6DFD5]">
+          <div className="flex items-center justify-between mb-2">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#57534E]">
+              5. Preferred Communication Modes (Select Multiple)
+            </h4>
+            <span className="text-[10px] font-bold text-[#D95D39] bg-[#D95D39]/10 px-2 py-0.5 rounded-full">
+              {preferredMedium.length} Selected
+            </span>
+          </div>
+          <p className="text-[11px] text-[#78716C] mb-3">
+            Choose all the mediums you want active during your session. You can combine multiple modes (e.g. Voice Call + Live Chat).
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {[
+              {
+                id: 'voice' as PreferredMedium,
+                title: 'Voice Call',
+                subtitle: 'LiveKit Realtime Audio',
+                desc: 'Speak naturally with your Mithra.',
+                icon: Mic,
+              },
+              {
+                id: 'chat' as PreferredMedium,
+                title: 'Realtime Chat',
+                subtitle: 'Phonetic Flashcards',
+                desc: 'Receive spellings & slang in text.',
+                icon: MessageSquare,
+              },
+              {
+                id: 'video' as PreferredMedium,
+                title: 'Mutual Video',
+                subtitle: 'Mutual-Consent Camera',
+                desc: 'Face-to-face if mutually agreed.',
+                icon: Video,
+              },
+              {
+                id: 'presentation' as PreferredMedium,
+                title: 'Slides & Notes',
+                subtitle: 'Interactive Whiteboard',
+                desc: 'Collaborative notes & slides.',
+                icon: Monitor,
+              },
+            ].map((mode) => {
+              const Icon = mode.icon;
+              const isSelected = preferredMedium.includes(mode.id);
+
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  onClick={() => handleToggleMedium(mode.id)}
+                  className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer relative ${
+                    isSelected
+                      ? 'bg-[#1E3A5F]/10 border-[#1E3A5F] ring-2 ring-[#1E3A5F]/20'
+                      : 'bg-[#FAF8F5] border-[#E6DFD5] hover:border-[#1E3A5F]/30 opacity-75'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="p-2 rounded-xl bg-white border border-[#E6DFD5] text-[#1E3A5F]">
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    {isSelected ? (
+                      <span className="w-5 h-5 rounded-full bg-[#1E3A5F] text-white flex items-center justify-center text-xs">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      </span>
+                    ) : (
+                      <span className="w-5 h-5 rounded-full border border-[#D6D3D1]" />
+                    )}
+                  </div>
+                  <h5 className="font-bold text-xs text-[#1C1917]">{mode.title}</h5>
+                  <p className="text-[10px] font-semibold text-[#1E3A5F] mt-0.5">{mode.subtitle}</p>
+                  <p className="text-[10px] text-[#78716C] mt-1 leading-snug">{mode.desc}</p>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Educational Multi-Select Hint */}
+          <div className="mt-3 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-[#92400E] flex items-center gap-2">
+            <Sparkles className="w-4 h-4 shrink-0 text-amber-600" />
+            <span>
+              💡 <strong>Pro-Tip:</strong> Combining <strong>Voice Call + Realtime Chat</strong> allows your teacher to speak aloud while sending phonetic spellings in chat simultaneously!
+            </span>
+          </div>
+        </div>
+
+        {/* Section 6: Custom Teaching Style (How I want to be taught) */}
         <div className="pt-4 border-t border-[#E6DFD5]">
           <div className="flex items-center justify-between mb-1.5">
             <label className="text-xs font-bold text-[#1C1917] flex items-center gap-1.5">

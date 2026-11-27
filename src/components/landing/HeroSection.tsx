@@ -1,16 +1,21 @@
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ArrowRight, Volume2, Sparkles, Mic, MessageCircle, ShieldCheck } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { FloatingLanguageParticles } from './FloatingLanguageParticles';
 
 export function HeroSection() {
   const { t, currentConfig } = useLanguage();
+  const heroRef = useRef<HTMLDivElement>(null);
 
   return (
-    <section className="relative overflow-hidden pt-12 pb-20 md:pt-16 md:pb-28">
+    <section ref={heroRef} className="relative overflow-hidden pt-12 pb-20 md:pt-16 md:pb-28">
+      {/* Signature Multilingual Floating Words & Cursor Physics */}
+      <FloatingLanguageParticles containerRef={heroRef} />
+
       {/* Subtle warm decorative ambient blurs */}
       <div className="absolute top-1/4 -left-32 w-96 h-96 bg-[#D95D39]/8 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-10 right-0 w-96 h-96 bg-[#E8A838]/10 rounded-full blur-3xl pointer-events-none" />

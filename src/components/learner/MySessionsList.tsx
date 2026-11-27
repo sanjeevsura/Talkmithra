@@ -20,7 +20,7 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { SessionRequest } from '@/types/database.types';
+import { SessionRequest, normalizePreferredMedium } from '@/types/database.types';
 
 export function MySessionsList() {
   const { user } = useAuth();
@@ -51,45 +51,12 @@ export function MySessionsList() {
       if (!error && data && data.length > 0) {
         setSessions(data as SessionRequest[]);
       } else {
-        // Fallback to local storage demo sessions if database table has 0 rows
-        const local = JSON.parse(localStorage.getItem('talkmithra_demo_sessions') || '[]');
-        // Pre-populate an accepted live session for instant demo readiness if empty
-        if (local.length === 0) {
-          const demoAccepted: any = {
-            id: 'sess-live-demo-1',
-            learner_id: user.id,
-            teacher_id: 'usr-ananya-te',
-            target_language: 'te',
-            bridge_language: 'en',
-            learning_mode: 'spoken_only',
-            preferred_medium: 'voice_call',
-            custom_requirements: 'Teach me everyday market and restaurant phrases with correct Telugu pronunciation.',
-            scheduled_at: new Date().toISOString(),
-            status: 'accepted',
-            created_at: new Date().toISOString(),
-            teacher_name: 'Ananya Sharma',
-          };
-          const demoCompleted: any = {
-            id: 'sess-completed-demo-2',
-            learner_id: user.id,
-            teacher_id: 'usr-karthik-ta',
-            target_language: 'ta',
-            bridge_language: 'en',
-            learning_mode: 'spoken_only',
-            preferred_medium: 'voice_call',
-            custom_requirements: 'Tamil auto bargaining and casual greetings without script.',
-            scheduled_at: new Date(Date.now() - 86400000).toISOString(),
-            status: 'completed',
-            created_at: new Date(Date.now() - 86400000).toISOString(),
-            teacher_name: 'Karthik Subramanian',
-          };
-          setSessions([demoAccepted, demoCompleted]);
-        } else {
-          setSessions(local);
-        }
+        // Pure real Supabase data — no mock sessions
+        setSessions([]);
       }
     } catch (err) {
       console.warn('Session query notice:', err);
+      setSessions([]);
     } finally {
       setLoading(false);
     }
@@ -235,10 +202,17 @@ export function MySessionsList() {
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-[#78716C]">Medium:</span>
-                      <span className="font-bold text-[#1C1917] capitalize">
-                        {session.preferred_medium?.replace('_', ' ') || 'Voice Call'}
-                      </span>
+                      <span className="text-[#78716C]">Selected Mediums:</span>
+                      <div className="flex flex-wrap items-center gap-1 justify-end">
+                        {normalizePreferredMedium(session.preferred_medium).map((m) => (
+                          <span
+                            key={m}
+                            className="px-2 py-0.5 rounded-full bg-[#D95D39]/10 text-[#D95D39] font-bold text-[10px] capitalize"
+                          >
+                            {m === 'voice' ? '🎙️ Voice' : m === 'chat' ? '💬 Chat' : m === 'video' ? '📹 Video' : '📊 Slides'}
+                          </span>
+                        ))}
+                      </div>
                     </div>
                     {session.custom_requirements && (
                       <p className="text-[11px] text-[#57534E] pt-1 border-t border-[#E6DFD5]/60 italic">

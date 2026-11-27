@@ -40,66 +40,6 @@ interface TeacherDiscoveryFeedProps {
   onRequestSession: (teacher: VerifiedTeacherCardData) => void;
 }
 
-// Fallback high-scoring verified teachers for instant interactive preview
-const MOCK_VERIFIED_TEACHERS: VerifiedTeacherCardData[] = [
-  {
-    id: 'mock-teacher-1',
-    teacher_id: 'usr-ananya-te',
-    name: 'Ananya Sharma',
-    target_language: 'te',
-    bridge_language: 'en',
-    spoken_only_specialist: true,
-    teaching_bio: 'Native Telugu speaker from Hyderabad. Specialized in conversational idioms, marketplace bargaining phrases, and natural street banter without learning letters.',
-    voice_sample_url: null,
-    target_lang_test_score: 96,
-    bridge_lang_test_score: 94,
-    overall_score: 95,
-    isTopScorer: true,
-  },
-  {
-    id: 'mock-teacher-2',
-    teacher_id: 'usr-karthik-ta',
-    name: 'Karthik Subramanian',
-    target_language: 'ta',
-    bridge_language: 'en',
-    spoken_only_specialist: true,
-    teaching_bio: 'Chennai native focusing on real-world spoken Tamil for professionals and daily conversations. 100% phonetic audio drill technique.',
-    voice_sample_url: null,
-    target_lang_test_score: 92,
-    bridge_lang_test_score: 90,
-    overall_score: 91,
-    isTopScorer: true,
-  },
-  {
-    id: 'mock-teacher-3',
-    teacher_id: 'usr-priya-hi',
-    name: 'Priya Joshi',
-    target_language: 'hi',
-    bridge_language: 'en',
-    spoken_only_specialist: false,
-    teaching_bio: 'Lucknow Hindi speaker with clear diction. Teaches everyday polite spoken Hindi and corporate conversational nuances.',
-    voice_sample_url: null,
-    target_lang_test_score: 88,
-    bridge_lang_test_score: 86,
-    overall_score: 87,
-    isTopScorer: false,
-  },
-  {
-    id: 'mock-teacher-4',
-    teacher_id: 'usr-raghav-kn',
-    name: 'Raghavendra Rao',
-    target_language: 'kn',
-    bridge_language: 'en',
-    spoken_only_specialist: true,
-    teaching_bio: 'Bengaluru native helping newcomers master spoken Kannada effortlessly for auto rides, neighborhood chats, and local markets.',
-    voice_sample_url: null,
-    target_lang_test_score: 95,
-    bridge_lang_test_score: 91,
-    overall_score: 93,
-    isTopScorer: true,
-  },
-];
-
 export function TeacherDiscoveryFeed({
   learnerPreferences,
   onRequestSession,
@@ -117,7 +57,7 @@ export function TeacherDiscoveryFeed({
 
   const supabase = createClient();
 
-  // Load teachers from database and sort by overall_score DESC
+  // Load real approved teachers from Supabase ordered by overall_score DESC
   useEffect(() => {
     async function fetchTeachers() {
       setLoading(true);
@@ -126,17 +66,17 @@ export function TeacherDiscoveryFeed({
           .from('teacher_verifications')
           .select(`
             id,
-            teacher_id,
+            user_id,
             target_language,
             bridge_language,
             spoken_only_specialist,
-            teaching_bio,
-            voice_sample_url,
-            target_lang_test_score,
-            bridge_lang_test_score,
+            teaching_methodology_bio,
+            unscripted_voice_sample_url,
+            target_lang_score,
+            bridge_lang_score,
             overall_score,
             status,
-            profiles:teacher_id (
+            profiles:user_id (
               full_name,
               avatar_url
             )
@@ -149,28 +89,28 @@ export function TeacherDiscoveryFeed({
             const overall = item.overall_score ?? 85;
             return {
               id: item.id,
-              teacher_id: item.teacher_id,
+              teacher_id: item.user_id,
               name: item.profiles?.full_name || 'Verified Mithra',
               avatar_url: item.profiles?.avatar_url,
               target_language: item.target_language,
               bridge_language: item.bridge_language,
               spoken_only_specialist: Boolean(item.spoken_only_specialist),
-              teaching_bio: item.teaching_bio,
-              voice_sample_url: item.voice_sample_url,
-              target_lang_test_score: item.target_lang_test_score ?? 85,
-              bridge_lang_test_score: item.bridge_lang_test_score ?? 85,
+              teaching_bio: item.teaching_methodology_bio || 'Native conversational speaker.',
+              voice_sample_url: item.unscripted_voice_sample_url,
+              target_lang_test_score: item.target_lang_score ?? 85,
+              bridge_lang_test_score: item.bridge_lang_score ?? 85,
               overall_score: overall,
               isTopScorer: overall >= 90,
             };
           });
           setTeachers(formatted);
         } else {
-          // If no approved teachers in Supabase yet, show verified mock dataset
-          setTeachers(MOCK_VERIFIED_TEACHERS);
+          // Strictly 100% real Supabase data — no mock/fake teachers
+          setTeachers([]);
         }
       } catch (err) {
         console.warn('Teacher query notice:', err);
-        setTeachers(MOCK_VERIFIED_TEACHERS);
+        setTeachers([]);
       } finally {
         setLoading(false);
       }
@@ -333,7 +273,7 @@ export function TeacherDiscoveryFeed({
       ) : filteredTeachers.length === 0 ? (
         <div className="p-12 rounded-3xl bg-white border border-[#E6DFD5] text-center">
           <p className="text-sm font-semibold text-[#1C1917]">
-            {t('discovery.noTeachers', 'No verified teachers match the selected filters.')}
+            {t('discovery.noTeachers', 'No verified teachers are available for this language yet.')}
           </p>
           <button
             onClick={() => {

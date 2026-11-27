@@ -17,7 +17,11 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { LearnerPreference } from '@/types/database.types';
+import {
+  LearnerPreference,
+  PreferredMedium,
+  normalizePreferredMedium,
+} from '@/types/database.types';
 import { VerifiedTeacherCardData } from './TeacherDiscoveryFeed';
 
 interface CustomRequestModalProps {
@@ -42,9 +46,7 @@ export function CustomRequestModal({
   const [targetLanguage, setTargetLanguage] = useState('te');
   const [bridgeLanguage, setBridgeLanguage] = useState('en');
   const [learningMode, setLearningMode] = useState<'spoken_only' | 'full_script'>('spoken_only');
-  const [preferredMedium, setPreferredMedium] = useState<
-    'voice' | 'video' | 'chat' | 'presentation'
-  >('voice');
+  const [preferredMedium, setPreferredMedium] = useState<PreferredMedium[]>(['voice', 'chat']);
   const [customRequirements, setCustomRequirements] = useState('');
   const [scheduledAt, setScheduledAt] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -62,13 +64,24 @@ export function CustomRequestModal({
         setLearningMode(learnerPreferences.learning_mode);
       }
       if (learnerPreferences.preferred_medium) {
-        setPreferredMedium(learnerPreferences.preferred_medium);
+        setPreferredMedium(normalizePreferredMedium(learnerPreferences.preferred_medium));
       }
       if (learnerPreferences.custom_teaching_style) {
         setCustomRequirements(learnerPreferences.custom_teaching_style);
       }
     }
   }, [teacher, learnerPreferences]);
+
+  const toggleMedium = (mode: PreferredMedium) => {
+    setPreferredMedium((prev) => {
+      if (prev.includes(mode)) {
+        if (prev.length <= 1) return prev; // Require at least 1
+        return prev.filter((m) => m !== mode);
+      } else {
+        return [...prev, mode];
+      }
+    });
+  };
 
   if (!isOpen || !teacher) return null;
 
@@ -252,37 +265,51 @@ export function CustomRequestModal({
               </div>
             </div>
 
-            {/* Medium Selection */}
+            {/* Medium Selection (Multi-select) */}
             <div>
-              <label className="text-xs font-bold text-[#1C1917] block mb-2">
-                {t('requestModal.medium', 'Session Medium')}
-              </label>
+              <div className="flex items-center justify-between mb-2">
+                <label className="text-xs font-bold text-[#1C1917]">
+                  {t('requestModal.medium', 'Session Mediums (Multi-Select)')}
+                </label>
+                <span className="text-[10px] font-bold text-[#D95D39] bg-[#D95D39]/10 px-2 py-0.5 rounded-full">
+                  {preferredMedium.length} Selected
+                </span>
+              </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {[
-                  { id: 'voice', label: 'Voice Call', icon: Mic },
-                  { id: 'video', label: 'Mutual Video', icon: Video },
-                  { id: 'chat', label: 'Realtime Chat', icon: MessageSquare },
-                  { id: 'presentation', label: 'Slides & Notes', icon: Monitor },
+                  { id: 'voice' as PreferredMedium, label: 'Voice Call', icon: Mic },
+                  { id: 'chat' as PreferredMedium, label: 'Realtime Chat', icon: MessageSquare },
+                  { id: 'video' as PreferredMedium, label: 'Mutual Video', icon: Video },
+                  { id: 'presentation' as PreferredMedium, label: 'Slides & Notes', icon: Monitor },
                 ].map((m) => {
                   const Icon = m.icon;
-                  const active = preferredMedium === m.id;
+                  const active = preferredMedium.includes(m.id);
                   return (
                     <button
                       key={m.id}
                       type="button"
-                      onClick={() => setPreferredMedium(m.id as any)}
-                      className={`p-2.5 rounded-xl border text-center flex flex-col items-center gap-1.5 transition-all cursor-pointer ${
+                      onClick={() => toggleMedium(m.id)}
+                      className={`p-2.5 rounded-xl border text-center flex flex-col items-center gap-1.5 transition-all cursor-pointer relative ${
                         active
-                          ? 'bg-[#1E3A5F] text-white border-[#1E3A5F]'
+                          ? 'bg-[#1E3A5F] text-white border-[#1E3A5F] shadow-sm'
                           : 'bg-[#FAF8F5] text-[#57534E] border-[#E6DFD5] hover:bg-[#F3EFEA]'
                       }`}
                     >
                       <Icon className="w-4 h-4" />
                       <span className="text-[11px] font-bold">{m.label}</span>
+                      {active && (
+                        <span className="absolute top-1 right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[9px] font-bold">
+                          ✓
+                        </span>
+                      )}
                     </button>
                   );
                 })}
               </div>
+              <p className="text-[10px] text-[#78716C] mt-2 flex items-center gap-1">
+                <Sparkles className="w-3 h-3 text-amber-500 shrink-0" />
+                <span>Tip: Combining <strong>Voice Call + Chat</strong> allows audio practice while receiving phonetic cards.</span>
+              </p>
             </div>
 
             {/* Custom Requirements & Daily Life Focus */}

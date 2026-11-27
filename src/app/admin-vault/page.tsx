@@ -52,36 +52,6 @@ export default function AdminVaultPage() {
   const [adminTab, setAdminTab] = useState<'teachers' | 'complaints'>('teachers');
   const [complaints, setComplaints] = useState<SafetyComplaintWithProfiles[]>([]);
 
-  // Sample complaints for admin moderation testing
-  const sampleComplaints: SafetyComplaintWithProfiles[] = [
-    {
-      id: 'comp-1',
-      reporter_id: 'usr-learner-1',
-      reported_user_id: 'usr-bad-actor',
-      session_id: 'sess-flagged-101',
-      category: 'abusive_language',
-      description: 'Used offensive slang in Hinglish ("kutta / kamine") when I struggled with pronunciation.',
-      ai_auto_flagged: true,
-      status: 'open',
-      created_at: '2026-11-26T19:00:00.000Z',
-      reporter_profile: { full_name: 'Pooja Hegde', email: 'pooja.h@example.com' },
-      reported_profile: { full_name: 'Vikram Mehta', email: 'vikram.m@example.com' },
-    },
-    {
-      id: 'comp-2',
-      reporter_id: 'usr-teacher-2',
-      reported_user_id: 'usr-solicitor',
-      session_id: 'sess-flagged-102',
-      category: 'harassment',
-      description: 'Learner repeatedly insisted on transferring payment outside TalkMithra and asking for WhatsApp number.',
-      ai_auto_flagged: false,
-      status: 'open',
-      created_at: '2026-11-26T18:30:00.000Z',
-      reporter_profile: { full_name: 'Karthik Subramanian', email: 'karthik.s@example.com' },
-      reported_profile: { full_name: 'Rahul Sen', email: 'rahul.s@example.com' },
-    },
-  ];
-
   const fetchComplaints = useCallback(async () => {
     try {
       const { data, error } = await supabase
@@ -89,70 +59,15 @@ export default function AdminVaultPage() {
         .select('*')
         .order('created_at', { ascending: false });
 
-      if (!error && data && data.length > 0) {
+      if (!error && data) {
         setComplaints(data as any);
       } else {
-        const local = JSON.parse(localStorage.getItem('talkmithra_safety_complaints') || '[]');
-        if (local.length > 0) {
-          setComplaints(local);
-        } else {
-          setComplaints(sampleComplaints);
-        }
+        setComplaints([]);
       }
     } catch {
-      setComplaints(sampleComplaints);
+      setComplaints([]);
     }
   }, [supabase]);
-
-  // Mock sample seed data for UI verification if DB is fresh
-  const sampleApplications: VerificationWithProfile[] = [
-    {
-      id: 'mock-1',
-      user_id: 'user-suresh-123',
-      target_language: 'Telugu (తెలుగు)',
-      bridge_language: 'Tamil (தமிழ்)',
-      spoken_only_specialist: true,
-      government_id_url: 'https://storage.supabase.co/teacher-documents/sample-aadhaar-masked.pdf',
-      target_lang_proof_url: 'https://storage.supabase.co/teacher-documents/osmania-univ-telugu.pdf',
-      bridge_lang_proof_url: 'https://storage.supabase.co/teacher-documents/chennai-school-tamil.pdf',
-      unscripted_voice_sample_url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
-      teaching_methodology_bio:
-        'Certified Telugu teacher with 6 years experience explaining colloquial idioms to Tamil and English speakers. Focuses on street food, market negotiations, and polite vs informal registers.',
-      code_of_conduct_accepted: true,
-      target_lang_score: 95,
-      bridge_lang_score: 90,
-      overall_score: 92,
-      status: 'pending',
-      created_at: '2026-11-26T18:00:00.000Z',
-      profiles: {
-        full_name: 'Suresh Rao',
-        email: 'suresh.rao@example.com',
-      },
-    },
-    {
-      id: 'mock-2',
-      user_id: 'user-ananya-456',
-      target_language: 'Tamil (தமிழ்)',
-      bridge_language: 'English',
-      spoken_only_specialist: true,
-      government_id_url: 'https://storage.supabase.co/teacher-documents/sample-passport-masked.pdf',
-      target_lang_proof_url: 'https://storage.supabase.co/teacher-documents/tamil-nadu-domicile.pdf',
-      bridge_lang_proof_url: 'https://storage.supabase.co/teacher-documents/cambridge-c1-english.pdf',
-      unscripted_voice_sample_url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
-      teaching_methodology_bio:
-        'Native Chennai speaker passionate about teaching spoken Tamil without requiring students to memorize complex Tamil vowels. Uses real conversational roleplays.',
-      code_of_conduct_accepted: true,
-      target_lang_score: 88,
-      bridge_lang_score: 92,
-      overall_score: 90,
-      status: 'pending',
-      created_at: '2026-11-26T17:00:00.000Z',
-      profiles: {
-        full_name: 'Ananya Kumar',
-        email: 'ananya.k@example.com',
-      },
-    },
-  ];
 
   const fetchApplications = useCallback(async () => {
     try {
@@ -161,14 +76,13 @@ export default function AdminVaultPage() {
         .select('*, profiles:user_id(full_name, email, avatar_url)')
         .order('created_at', { ascending: false });
 
-      if (!error && data && data.length > 0) {
+      if (!error && data) {
         setApplications(data as any);
       } else {
-        // Use seed samples for seamless admin testing
-        setApplications(sampleApplications);
+        setApplications([]);
       }
     } catch {
-      setApplications(sampleApplications);
+      setApplications([]);
     }
   }, [supabase]);
 
