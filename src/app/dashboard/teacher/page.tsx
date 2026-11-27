@@ -17,6 +17,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { RoleAuraBadge } from '@/contexts/RoleThemeContext';
 import { TeacherVerificationStudio } from '@/components/teacher/TeacherVerificationStudio';
+import { TeacherSessionQueue } from '@/components/teacher/TeacherSessionQueue';
 import { createClient } from '@/lib/supabase/client';
 import { TeacherVerification } from '@/types/database.types';
 
@@ -25,6 +26,7 @@ export default function TeacherDashboardPage() {
   const { user, profile, isLoading, signOut } = useAuth();
   const { t, currentConfig } = useLanguage();
   const [verification, setVerification] = useState<TeacherVerification | null>(null);
+  const [activeTab, setActiveTab] = useState<'queue' | 'verification'>('queue');
   const supabase = createClient();
 
   const loadVerification = useCallback(async (userId: string) => {
@@ -154,14 +156,45 @@ export default function TeacherDashboardPage() {
           </div>
         </div>
 
-        {/* 4-Layer Teacher Verification Studio */}
+        {/* Tab Navigation */}
+        <div className="mt-8 flex flex-wrap gap-3 p-1.5 rounded-2xl bg-white border border-[#E6DFD5] shadow-warm-sm">
+          <button
+            onClick={() => setActiveTab('queue')}
+            className={`flex-1 min-w-[160px] py-3 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+              activeTab === 'queue'
+                ? 'bg-[#1E3A5F] text-white shadow-warm-sm'
+                : 'text-[#57534E] hover:bg-[#FAF8F5]'
+            }`}
+          >
+            <Inbox className="w-4 h-4" />
+            <span>Session Requests & Active Rooms</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('verification')}
+            className={`flex-1 min-w-[160px] py-3 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+              activeTab === 'verification'
+                ? 'bg-[#1E3A5F] text-white shadow-warm-sm'
+                : 'text-[#57534E] hover:bg-[#FAF8F5]'
+            }`}
+          >
+            <GraduationCap className="w-4 h-4" />
+            <span>4-Layer Verification Studio</span>
+          </button>
+        </div>
+
+        {/* Tab Content Display */}
         <div className="mt-8">
-          <TeacherVerificationStudio
-            existingVerification={verification}
-            onSubmitted={() => {
-              if (user) loadVerification(user.id);
-            }}
-          />
+          {activeTab === 'queue' && <TeacherSessionQueue />}
+
+          {activeTab === 'verification' && (
+            <TeacherVerificationStudio
+              existingVerification={verification}
+              onSubmitted={() => {
+                if (user) loadVerification(user.id);
+              }}
+            />
+          )}
         </div>
 
         {/* Workspace Quick Grid */}

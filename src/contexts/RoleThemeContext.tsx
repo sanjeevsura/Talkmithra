@@ -22,12 +22,13 @@ const RoleThemeContext = createContext<RoleThemeContextType>({
   badgeLabel: 'TalkMithra Platform',
 });
 
-export function RoleThemeProvider({ children }: { children: ReactNode }) {
+function RoleThemeInner({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { profile } = useAuth();
   const [roleAura, setRoleAura] = useState<RoleAura>('neutral');
 
   useEffect(() => {
+    if (!pathname) return;
     if (pathname.includes('/dashboard/teacher')) {
       setRoleAura('teacher');
     } else if (pathname.includes('/dashboard/learner')) {
@@ -87,6 +88,14 @@ export function RoleThemeProvider({ children }: { children: ReactNode }) {
         {children}
       </div>
     </RoleThemeContext.Provider>
+  );
+}
+
+export function RoleThemeProvider({ children }: { children: ReactNode }) {
+  return (
+    <React.Suspense fallback={<div className="min-h-screen bg-[#FAF8F5] text-[#1C1917]">{children}</div>}>
+      <RoleThemeInner>{children}</RoleThemeInner>
+    </React.Suspense>
   );
 }
 

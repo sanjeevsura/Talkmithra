@@ -17,11 +17,14 @@ import {
   Volume2,
   XCircle,
   ExternalLink,
+  ShieldAlert,
+  Ban,
+  AlertTriangle,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { createClient } from '@/lib/supabase/client';
-import { TeacherVerification } from '@/types/database.types';
+import { TeacherVerification, SafetyComplaint } from '@/types/database.types';
 
 interface VerificationWithProfile extends Omit<TeacherVerification, 'profiles'> {
   profiles?: {
@@ -29,6 +32,11 @@ interface VerificationWithProfile extends Omit<TeacherVerification, 'profiles'> 
     email: string;
     avatar_url?: string | null;
   } | null;
+}
+
+interface SafetyComplaintWithProfiles extends SafetyComplaint {
+  reporter_profile?: { full_name: string; email: string };
+  reported_profile?: { full_name: string; email: string };
 }
 
 export default function AdminVaultPage() {
@@ -41,6 +49,60 @@ export default function AdminVaultPage() {
   const [selectedApp, setSelectedApp] = useState<VerificationWithProfile | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [successNote, setSuccessNote] = useState<string | null>(null);
+  const [adminTab, setAdminTab] = useState<'teachers' | 'complaints'>('teachers');
+  const [complaints, setComplaints] = useState<SafetyComplaintWithProfiles[]>([]);
+
+  // Sample complaints for admin moderation testing
+  const sampleComplaints: SafetyComplaintWithProfiles[] = [
+    {
+      id: 'comp-1',
+      reporter_id: 'usr-learner-1',
+      reported_user_id: 'usr-bad-actor',
+      session_id: 'sess-flagged-101',
+      category: 'abusive_language',
+      description: 'Used offensive slang in Hinglish ("kutta / kamine") when I struggled with pronunciation.',
+      ai_auto_flagged: true,
+      status: 'open',
+      created_at: '2026-11-26T19:00:00.000Z',
+      reporter_profile: { full_name: 'Pooja Hegde', email: 'pooja.h@example.com' },
+      reported_profile: { full_name: 'Vikram Mehta', email: 'vikram.m@example.com' },
+    },
+    {
+      id: 'comp-2',
+      reporter_id: 'usr-teacher-2',
+      reported_user_id: 'usr-solicitor',
+      session_id: 'sess-flagged-102',
+      category: 'harassment',
+      description: 'Learner repeatedly insisted on transferring payment outside TalkMithra and asking for WhatsApp number.',
+      ai_auto_flagged: false,
+      status: 'open',
+      created_at: '2026-11-26T18:30:00.000Z',
+      reporter_profile: { full_name: 'Karthik Subramanian', email: 'karthik.s@example.com' },
+      reported_profile: { full_name: 'Rahul Sen', email: 'rahul.s@example.com' },
+    },
+  ];
+
+  const fetchComplaints = useCallback(async () => {
+    try {
+      const { data, error } = await supabase
+        .from('safety_complaints')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (!error && data && data.length > 0) {
+        setComplaints(data as any);
+      } else {
+        const local = JSON.parse(localStorage.getItem('talkmithra_safety_complaints') || '[]');
+        if (local.length > 0) {
+          setComplaints(local);
+        } else {
+          setComplaints(sampleComplaints);
+        }
+      }
+    } catch {
+      setComplaints(sampleComplaints);
+    }
+  }, [supabase]);
 
   // Mock sample seed data for UI verification if DB is fresh
   const sampleApplications: VerificationWithProfile[] = [
@@ -118,9 +180,55 @@ export default function AdminVaultPage() {
         router.push('/admin-vault/login');
       } else {
         fetchApplications();
+        fetchComplaints();
       }
     }
-  }, [user, profile, isLoading, router, fetchApplications]);
+  }, [user, profile, isLoading, router, fetchApplications, fetchComplaints]);
+
+  const handleResolveComplaint = async (complaintId: string, status: 'resolved' | 'dismissed') => {
+    setActionLoading(complaintId);
+    try {
+      await supabase
+        .from('safety_complaints')
+        .update({ status })
+        .eq('id', complaintId);
+
+      setComplaints((prev) =>
+        prev.map((c) => (c.id === complaintId ? { ...c, status } : c))
+      );
+      setSuccessNote(`Complaint marked as ${status.toUpperCase()}.`);
+    } catch (e: any) {
+      alert(e.message || 'Action failed');
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleSuspendUser = async (complaintId: string, reportedUserId?: string | null) => {
+    setActionLoading(complaintId);
+    try {
+      if (reportedUserId) {
+        await supabase
+          .from('profiles')
+          .update({ account_status: 'suspended' })
+          .eq('id', reportedUserId);
+      }
+
+      await supabase
+        .from('safety_complaints')
+        .update({ status: 'resolved', admin_notes: 'User suspended for safety guidelines violation.' })
+        .eq('id', complaintId);
+
+      setComplaints((prev) =>
+        prev.map((c) => (c.id === complaintId ? { ...c, status: 'resolved' } : c))
+      );
+      setSuccessNote('Violating user account has been SUSPENDED immediately.');
+    } catch (e: any) {
+      alert(e.message || 'Suspension failed');
+    } finally {
+      setActionLoading(null);
+    }
+  };
 
   const handleUpdateStatus = async (appId: string, userId: string, newStatus: 'approved' | 'rejected') => {
     setActionLoading(appId);
@@ -272,128 +380,276 @@ export default function AdminVaultPage() {
           </div>
         </div>
 
-        {/* 4-Layer Teacher Applications Approval Queue */}
-        <div className="p-6 sm:p-8 rounded-3xl bg-[#182C46] border border-[#26446B] shadow-lg space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#26446B]">
-            <div>
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <Award className="w-5 h-5 text-amber-400" />
-                {t('admin.queueTitle', 'Dual-Language Teacher Applications & Screening Queue')}
-              </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Inspect KYC IDs, language proof documents, 30s unscripted voice samples, and proctored scores before approving teaching status.
-              </p>
-            </div>
-            <span className="text-xs px-3 py-1 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">
-              Min. 80% Dual-Score Gate
+        {/* Admin Navigation Tabs */}
+        <div className="flex flex-wrap gap-3 p-1.5 rounded-2xl bg-[#182C46] border border-[#26446B]">
+          <button
+            onClick={() => setAdminTab('teachers')}
+            className={`flex-1 min-w-[220px] py-3 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+              adminTab === 'teachers'
+                ? 'bg-[#E8A838] text-[#112338] shadow-md'
+                : 'text-slate-300 hover:bg-[#26446B]'
+            }`}
+          >
+            <Award className="w-4 h-4" />
+            <span>Dual-Language Teacher Applications ({pendingCount})</span>
+          </button>
+
+          <button
+            onClick={() => setAdminTab('complaints')}
+            className={`flex-1 min-w-[220px] py-3 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+              adminTab === 'complaints'
+                ? 'bg-rose-600 text-white shadow-md'
+                : 'text-slate-300 hover:bg-[#26446B]'
+            }`}
+          >
+            <ShieldAlert className="w-4 h-4" />
+            <span>
+              Safety &amp; Abuse Complaints ({complaints.filter((c) => c.status === 'open').length})
             </span>
-          </div>
+          </button>
+        </div>
 
-          <div className="rounded-2xl border border-[#26446B] bg-[#0F1E31] overflow-hidden">
-            <div className="p-4 border-b border-[#26446B] grid grid-cols-12 text-xs text-slate-400 font-bold uppercase tracking-wider">
-              <span className="col-span-3">Candidate</span>
-              <span className="col-span-2">Languages</span>
-              <span className="col-span-3">Scores (Target / Bridge / Overall)</span>
-              <span className="col-span-2">Proofs &amp; Audio</span>
-              <span className="col-span-2 text-right">Action</span>
+        {/* 1. Teacher Applications Tab */}
+        {adminTab === 'teachers' && (
+          <div className="p-6 sm:p-8 rounded-3xl bg-[#182C46] border border-[#26446B] shadow-lg space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#26446B]">
+              <div>
+                <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                  <Award className="w-5 h-5 text-amber-400" />
+                  {t('admin.queueTitle', 'Dual-Language Teacher Applications & Screening Queue')}
+                </h2>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Inspect KYC IDs, language proof documents, 30s unscripted voice samples, and proctored scores before approving teaching status.
+                </p>
+              </div>
+              <span className="text-xs px-3 py-1 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">
+                Min. 80% Dual-Score Gate
+              </span>
             </div>
 
-            {applications.map((app) => {
-              const isTopScorer = app.overall_score >= 90;
-              const isPending = app.status === 'pending';
+            <div className="rounded-2xl border border-[#26446B] bg-[#0F1E31] overflow-hidden">
+              <div className="p-4 border-b border-[#26446B] grid grid-cols-12 text-xs text-slate-400 font-bold uppercase tracking-wider">
+                <span className="col-span-3">Candidate</span>
+                <span className="col-span-2">Languages</span>
+                <span className="col-span-3">Scores (Target / Bridge / Overall)</span>
+                <span className="col-span-2">Proofs &amp; Audio</span>
+                <span className="col-span-2 text-right">Action</span>
+              </div>
 
-              return (
-                <div
-                  key={app.id}
-                  className="p-4 grid grid-cols-12 items-center text-xs border-b border-[#26446B]/50 hover:bg-[#182C46]/50 transition-colors gap-2"
-                >
-                  {/* Candidate */}
-                  <div className="col-span-3 flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-[#1E3A5F] text-amber-300 font-bold flex items-center justify-center shrink-0">
-                      {app.profiles?.full_name ? app.profiles.full_name[0] : 'T'}
+              {applications.map((app) => {
+                const isTopScorer = app.overall_score >= 90;
+                const isPending = app.status === 'pending';
+
+                return (
+                  <div
+                    key={app.id}
+                    className="p-4 grid grid-cols-12 items-center text-xs border-b border-[#26446B]/50 hover:bg-[#182C46]/50 transition-colors gap-2"
+                  >
+                    {/* Candidate */}
+                    <div className="col-span-3 flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-[#1E3A5F] text-amber-300 font-bold flex items-center justify-center shrink-0">
+                        {app.profiles?.full_name ? app.profiles.full_name[0] : 'T'}
+                      </div>
+                      <div className="truncate">
+                        <p className="font-bold text-white truncate">
+                          {app.profiles?.full_name || 'Teacher Candidate'}
+                        </p>
+                        <p className="text-[10px] text-slate-400 truncate">
+                          {app.profiles?.email || 'email@example.com'}
+                        </p>
+                      </div>
                     </div>
-                    <div className="truncate">
-                      <p className="font-bold text-white truncate">
-                        {app.profiles?.full_name || 'Teacher Candidate'}
+
+                    {/* Languages */}
+                    <div className="col-span-2">
+                      <p className="font-bold text-white">{app.target_language}</p>
+                      <p className="text-[10px] text-slate-400">
+                        Bridge: <span className="text-slate-200">{app.bridge_language}</span>
                       </p>
-                      <p className="text-[10px] text-slate-400 truncate">
-                        {app.profiles?.email || 'email@example.com'}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Languages */}
-                  <div className="col-span-2">
-                    <p className="font-bold text-white">{app.target_language}</p>
-                    <p className="text-[10px] text-slate-400">
-                      Bridge: <span className="text-slate-200">{app.bridge_language}</span>
-                    </p>
-                  </div>
-
-                  {/* Scores */}
-                  <div className="col-span-3 flex items-center gap-2">
-                    <div className="flex items-center gap-1.5 font-mono text-[11px]">
-                      <span className="text-emerald-400">{app.target_lang_score}%</span>
-                      <span className="text-slate-500">/</span>
-                      <span className="text-blue-400">{app.bridge_lang_score}%</span>
-                      <span className="text-slate-500">=</span>
-                      <span className="font-bold text-amber-400">{app.overall_score}%</span>
                     </div>
 
-                    {isTopScorer && (
-                      <span className="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-bold border border-amber-400/40">
-                        Top Scorer
-                      </span>
-                    )}
-                  </div>
+                    {/* Scores */}
+                    <div className="col-span-3 flex items-center gap-2">
+                      <div className="flex items-center gap-1.5 font-mono text-[11px]">
+                        <span className="text-emerald-400">{app.target_lang_score}%</span>
+                        <span className="text-slate-500">/</span>
+                        <span className="text-blue-400">{app.bridge_lang_score}%</span>
+                        <span className="text-slate-500">=</span>
+                        <span className="font-bold text-amber-400">{app.overall_score}%</span>
+                      </div>
 
-                  {/* Proofs & Audio Button */}
-                  <div className="col-span-2 flex items-center gap-2">
-                    <button
-                      onClick={() => setSelectedApp(app)}
-                      className="px-2.5 py-1 rounded-lg bg-[#182C46] border border-[#26446B] text-[11px] text-slate-200 hover:text-amber-300 hover:border-amber-400/50 transition-all flex items-center gap-1 cursor-pointer"
-                    >
-                      <FileText className="w-3.5 h-3.5" />
-                      <span>Inspect</span>
-                    </button>
-                  </div>
+                      {isTopScorer && (
+                        <span className="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-bold border border-amber-400/40">
+                          Top Scorer
+                        </span>
+                      )}
+                    </div>
 
-                  {/* Actions */}
-                  <div className="col-span-2 flex items-center justify-end gap-1.5">
-                    {isPending ? (
-                      <>
-                        <button
-                          disabled={actionLoading === app.id}
-                          onClick={() => handleUpdateStatus(app.id, app.user_id, 'approved')}
-                          className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer shadow-xs disabled:opacity-50"
-                        >
-                          Approve
-                        </button>
-                        <button
-                          disabled={actionLoading === app.id}
-                          onClick={() => handleUpdateStatus(app.id, app.user_id, 'rejected')}
-                          className="px-2.5 py-1.5 rounded-xl bg-slate-700 hover:bg-rose-600 text-white font-semibold text-xs cursor-pointer transition-colors disabled:opacity-50"
-                        >
-                          Reject
-                        </button>
-                      </>
-                    ) : (
-                      <span
-                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${
-                          app.status === 'approved'
-                            ? 'bg-emerald-500/20 text-emerald-400'
-                            : 'bg-rose-500/20 text-rose-400'
-                        }`}
+                    {/* Proofs & Audio Button */}
+                    <div className="col-span-2 flex items-center gap-2">
+                      <button
+                        onClick={() => setSelectedApp(app)}
+                        className="px-2.5 py-1 rounded-lg bg-[#182C46] border border-[#26446B] text-[11px] text-slate-200 hover:text-amber-300 hover:border-amber-400/50 transition-all flex items-center gap-1 cursor-pointer"
                       >
-                        {app.status}
-                      </span>
-                    )}
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>Inspect</span>
+                      </button>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="col-span-2 flex items-center justify-end gap-1.5">
+                      {isPending ? (
+                        <>
+                          <button
+                            disabled={actionLoading === app.id}
+                            onClick={() => handleUpdateStatus(app.id, app.user_id, 'approved')}
+                            className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer shadow-xs disabled:opacity-50"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            disabled={actionLoading === app.id}
+                            onClick={() => handleUpdateStatus(app.id, app.user_id, 'rejected')}
+                            className="px-2.5 py-1.5 rounded-xl bg-slate-700 hover:bg-rose-600 text-white font-semibold text-xs cursor-pointer transition-colors disabled:opacity-50"
+                          >
+                            Reject
+                          </button>
+                        </>
+                      ) : (
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${
+                            app.status === 'approved'
+                              ? 'bg-emerald-500/20 text-emerald-400'
+                              : 'bg-rose-500/20 text-rose-400'
+                          }`}
+                        >
+                          {app.status}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
-        </div>
+        )}
+
+        {/* 2. Safety & Complaints Tab */}
+        {adminTab === 'complaints' && (
+          <div className="p-6 sm:p-8 rounded-3xl bg-[#182C46] border border-[#26446B] shadow-lg space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#26446B]">
+              <div>
+                <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                  <ShieldAlert className="w-5 h-5 text-rose-500" />
+                  <span>Safety Shield &amp; Real-Time Misbehavior Moderation</span>
+                </h2>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Inspect user complaints, AI toxic word flags, and manage suspension of violating accounts.
+                </p>
+              </div>
+              <span className="text-xs px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold">
+                Zero Tolerance Policy
+              </span>
+            </div>
+
+            <div className="rounded-2xl border border-[#26446B] bg-[#0F1E31] overflow-hidden">
+              <div className="p-4 border-b border-[#26446B] grid grid-cols-12 text-xs text-slate-400 font-bold uppercase tracking-wider">
+                <span className="col-span-2">Category</span>
+                <span className="col-span-5">Incident Description</span>
+                <span className="col-span-2">Reported Party</span>
+                <span className="col-span-1">Status</span>
+                <span className="col-span-2 text-right">Moderation Actions</span>
+              </div>
+
+              {complaints.length === 0 ? (
+                <div className="p-8 text-center text-xs text-slate-400">
+                  No complaints filed. All conversations operating safely.
+                </div>
+              ) : (
+                complaints.map((comp) => {
+                  const isOpen = comp.status === 'open';
+
+                  return (
+                    <div
+                      key={comp.id}
+                      className="p-4 grid grid-cols-12 items-center text-xs border-b border-[#26446B]/50 hover:bg-[#182C46]/50 transition-colors gap-2"
+                    >
+                      {/* Category */}
+                      <div className="col-span-2">
+                        <span className="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold text-[10px] border border-rose-500/30 uppercase inline-block">
+                          {comp.category.replace('_', ' ')}
+                        </span>
+                        <p className="text-[10px] text-slate-400 mt-1">
+                          {new Date(comp.created_at).toLocaleDateString()}
+                        </p>
+                      </div>
+
+                      {/* Incident Description */}
+                      <div className="col-span-5 pr-4">
+                        <p className="text-white text-xs leading-relaxed font-medium">
+                          &quot;{comp.description}&quot;
+                        </p>
+                        {comp.session_id && (
+                          <span className="text-[10px] text-slate-400 mt-1 block">
+                            Session #{comp.session_id.slice(0, 12)}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Reported User */}
+                      <div className="col-span-2">
+                        <p className="font-bold text-white">
+                          {comp.reported_profile?.full_name || 'Reported Party'}
+                        </p>
+                        <p className="text-[10px] text-slate-400 truncate">
+                          By: {comp.reporter_profile?.full_name || 'Student / Teacher'}
+                        </p>
+                      </div>
+
+                      {/* Status */}
+                      <div className="col-span-1">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                            isOpen
+                              ? 'bg-amber-400/20 text-amber-300 border border-amber-400/40'
+                              : 'bg-slate-700 text-slate-300'
+                          }`}
+                        >
+                          {comp.status}
+                        </span>
+                      </div>
+
+                      {/* Actions */}
+                      <div className="col-span-2 flex items-center justify-end gap-1.5">
+                        {isOpen ? (
+                          <>
+                            <button
+                              disabled={actionLoading === comp.id}
+                              onClick={() => handleResolveComplaint(comp.id, 'dismissed')}
+                              className="px-2.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-semibold text-xs cursor-pointer transition-colors disabled:opacity-50"
+                            >
+                              Dismiss
+                            </button>
+                            <button
+                              disabled={actionLoading === comp.id}
+                              onClick={() => handleSuspendUser(comp.id, comp.reported_user_id)}
+                              className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs cursor-pointer shadow-xs disabled:opacity-50 flex items-center gap-1"
+                            >
+                              <Ban className="w-3.5 h-3.5" />
+                              <span>Suspend</span>
+                            </button>
+                          </>
+                        ) : (
+                          <span className="text-[11px] text-slate-400 italic">Resolved</span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Security Audit Banner */}
         <div className="p-6 rounded-3xl bg-[#0F1E31] border border-[#26446B] flex items-center justify-between text-xs text-slate-400">

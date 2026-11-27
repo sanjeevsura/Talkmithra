@@ -17,6 +17,9 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { RoleAuraBadge } from '@/contexts/RoleThemeContext';
 import { LearnerBlueprintWizard } from '@/components/learner/LearnerBlueprintWizard';
+import { TeacherDiscoveryFeed, VerifiedTeacherCardData } from '@/components/learner/TeacherDiscoveryFeed';
+import { CustomRequestModal } from '@/components/learner/CustomRequestModal';
+import { MySessionsList } from '@/components/learner/MySessionsList';
 import { createClient } from '@/lib/supabase/client';
 import { LearnerPreference } from '@/types/database.types';
 
@@ -25,6 +28,8 @@ export default function LearnerDashboardPage() {
   const { user, profile, isLoading, signOut } = useAuth();
   const { t, currentConfig } = useLanguage();
   const [preferences, setPreferences] = useState<LearnerPreference | null>(null);
+  const [activeTab, setActiveTab] = useState<'discovery' | 'blueprint' | 'sessions'>('discovery');
+  const [requestModalTeacher, setRequestModalTeacher] = useState<VerifiedTeacherCardData | null>(null);
   const supabase = createClient();
 
   const loadPreferences = useCallback(async (userId: string) => {
@@ -155,67 +160,74 @@ export default function LearnerDashboardPage() {
           </div>
         </div>
 
-        {/* Personalized Blueprint Wizard */}
+        {/* Tab Navigation */}
+        <div className="mt-8 flex flex-wrap gap-3 p-1.5 rounded-2xl bg-white border border-[#E6DFD5] shadow-warm-sm">
+          <button
+            onClick={() => setActiveTab('discovery')}
+            className={`flex-1 min-w-[160px] py-3 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+              activeTab === 'discovery'
+                ? 'bg-[#D95D39] text-white shadow-warm-sm'
+                : 'text-[#57534E] hover:bg-[#FAF8F5]'
+            }`}
+          >
+            <Compass className="w-4 h-4" />
+            <span>Find Native Mithras</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('sessions')}
+            className={`flex-1 min-w-[160px] py-3 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+              activeTab === 'sessions'
+                ? 'bg-[#D95D39] text-white shadow-warm-sm'
+                : 'text-[#57534E] hover:bg-[#FAF8F5]'
+            }`}
+          >
+            <Calendar className="w-4 h-4" />
+            <span>My Sessions & AI Practice</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('blueprint')}
+            className={`flex-1 min-w-[160px] py-3 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+              activeTab === 'blueprint'
+                ? 'bg-[#D95D39] text-white shadow-warm-sm'
+                : 'text-[#57534E] hover:bg-[#FAF8F5]'
+            }`}
+          >
+            <BookOpen className="w-4 h-4" />
+            <span>My Learning Blueprint</span>
+          </button>
+        </div>
+
+        {/* Tab Content Display */}
         <div className="mt-8">
-          <LearnerBlueprintWizard
-            initialPreferences={preferences}
-            onSaved={(updated) => setPreferences(updated)}
-          />
+          {activeTab === 'discovery' && (
+            <TeacherDiscoveryFeed
+              learnerPreferences={preferences}
+              onRequestSession={(teacher) => setRequestModalTeacher(teacher)}
+            />
+          )}
+
+          {activeTab === 'sessions' && <MySessionsList />}
+
+          {activeTab === 'blueprint' && (
+            <LearnerBlueprintWizard
+              initialPreferences={preferences}
+              onSaved={(updated) => setPreferences(updated)}
+            />
+          )}
         </div>
 
-        {/* Workspace Quick Grid */}
-        <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Card 1 */}
-          <div className="p-6 rounded-3xl bg-white border border-[#E6DFD5] shadow-warm-sm flex flex-col justify-between">
-            <div>
-              <div className="w-10 h-10 rounded-2xl bg-[#D95D39]/10 text-[#D95D39] flex items-center justify-center mb-4">
-                <Compass className="w-5 h-5" />
-              </div>
-              <h4 className="font-bold text-base text-[#1C1917]">Find Native Mithras</h4>
-              <p className="text-xs text-[#57534E] mt-1.5 leading-relaxed">
-                Explore verified native speakers of Telugu, Hindi, Tamil, Kannada, and Malayalam ready for 1-on-1 conversations.
-              </p>
-            </div>
-            <div className="mt-6 pt-4 border-t border-[#E6DFD5] flex items-center justify-between text-xs">
-              <span className="font-semibold text-[#D95D39]">Coming in Phase 4</span>
-              <span className="text-[10px] text-[#57534E]">Discovery Feed</span>
-            </div>
-          </div>
-
-          {/* Card 2 */}
-          <div className="p-6 rounded-3xl bg-white border border-[#E6DFD5] shadow-warm-sm flex flex-col justify-between">
-            <div>
-              <div className="w-10 h-10 rounded-2xl bg-[#1E3A5F]/10 text-[#1E3A5F] flex items-center justify-center mb-4">
-                <Volume2 className="w-5 h-5" />
-              </div>
-              <h4 className="font-bold text-base text-[#1C1917]">Phonetic Voice Cards</h4>
-              <p className="text-xs text-[#57534E] mt-1.5 leading-relaxed">
-                Review everyday conversation snippets transliterated into English with high-clarity native audio pronunciation.
-              </p>
-            </div>
-            <div className="mt-6 pt-4 border-t border-[#E6DFD5] flex items-center justify-between text-xs">
-              <span className="font-semibold text-[#1E3A5F]">Practice Deck</span>
-              <span className="text-[10px] text-emerald-600 font-bold">Enabled</span>
-            </div>
-          </div>
-
-          {/* Card 3 */}
-          <div className="p-6 rounded-3xl bg-white border border-[#E6DFD5] shadow-warm-sm flex flex-col justify-between">
-            <div>
-              <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-700 flex items-center justify-center mb-4">
-                <Calendar className="w-5 h-5" />
-              </div>
-              <h4 className="font-bold text-base text-[#1C1917]">Upcoming Sessions</h4>
-              <p className="text-xs text-[#57534E] mt-1.5 leading-relaxed">
-                Track your scheduled live voice calls, custom session requirements, and progress reports.
-              </p>
-            </div>
-            <div className="mt-6 pt-4 border-t border-[#E6DFD5] flex items-center justify-between text-xs">
-              <span className="font-semibold text-emerald-700">0 Active Sessions</span>
-              <span className="text-[10px] text-[#57534E]">Schedule New</span>
-            </div>
-          </div>
-        </div>
+        {/* Request Modal */}
+        <CustomRequestModal
+          isOpen={!!requestModalTeacher}
+          onClose={() => setRequestModalTeacher(null)}
+          teacher={requestModalTeacher}
+          learnerPreferences={preferences}
+          onSuccess={() => {
+            setActiveTab('sessions');
+          }}
+        />
 
         {/* User Account Details Card */}
         <div className="mt-8 p-6 rounded-3xl bg-white border border-[#E6DFD5] shadow-warm-sm">

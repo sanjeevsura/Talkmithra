@@ -22,6 +22,7 @@ interface LanguageContextType {
   language: string;
   setLanguage: (langCode: string) => void;
   currentConfig: LanguageConfig;
+  getLanguageConfig: (code: string) => LanguageConfig;
   t: (path: string, fallback?: string) => string;
   isLoaded: boolean;
 }
@@ -103,7 +104,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const currentConfig = getLanguageConfig(language);
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, currentConfig, t, isLoaded }}>
+    <LanguageContext.Provider value={{ language, setLanguage, currentConfig, getLanguageConfig, t, isLoaded }}>
       {children}
     </LanguageContext.Provider>
   );
